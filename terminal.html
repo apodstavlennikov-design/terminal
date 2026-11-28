@@ -1,1 +1,152 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BinariUm Terminal</title><script src="https://telegram.org"></script><style>body{margin:0;background:#0b1120;color:#f8fafc;font-family:sans-serif;display:flex;flex-direction:column;height:100vh}.card{background:linear-gradient(180deg,#1e3a8a 0%,#0f172a 100%);padding:12px;border-bottom:1px solid #1e293b}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-top:8px}.box{background:rgba(15,23,42,0.7);padding:6px;border-radius:8px}.val{font-size:16px;font-weight:bold}.lbl{font-size:10px;color:#94a3b8}.status{background:#1e293b;margin:8px;padding:10px;border-radius:10px;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#38bdf8;margin-right:6px;animation:pulse 1.2s infinite}@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.2}}.top{display:flex;gap:6px;padding:0 8px 8px;overflow-x:auto}button{background:#1e293b;color:#fff;border:1px solid #334155;padding:7px 11px;border-radius:6px;font-weight:bold;cursor:pointer;white-space:nowrap}button.active{background:#2563eb;border-color:#60a5fa}#chart{flex:1;min-height:260px}.panel{padding:10px;background:#0f172a;border-top:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;gap:8px}.timer{font-size:20px;font-weight:bold;color:#38bdf8}.btn-up{background:#16a34a;border:none;flex:1;padding:12px}</style></head><body><div class="card"><div style="display:flex;justify-content:space-between;font-size:12px;color:#93c5fd"><b>BINARIUM STATS</b><span id="curPair">EURUSD · M5</span></div><div class="grid"><div class="box"><div class="val" id="tr">0</div><div class="lbl">TRADES</div></div><div class="box"><div class="val" style="color:#4ade80" id="wn">0</div><div class="lbl">WINS</div></div><div class="box"><div class="val" style="color:#f87171" id="ls">0</div><div class="lbl">LOSSES</div></div><div class="box"><div class="val" style="color:#facc15" id="wr">0%</div><div class="lbl">WIN RATE</div></div></div></div><div class="status"><div><span class="dot"></span><b>ANALYZING...</b><div style="font-size:11px;color:#94a3b8;margin-top:2px">Waiting for move 6+ pts or EMA50 pullback</div></div><div style="font-size:11px;color:#38bdf8">M5 LIVE</div></div><div class="top" id="pairs"></div><div id="chart"></div><div class="panel"><div><div style="font-size:10px;color:#94a3b8">EXPIRATION</div><div class="timer" id="t">05:00</div></div><button class="btn-up" onclick="startT()">START 5:00</button><button onclick="resetT()">RESET</button></div><script src="https://tradingview.com"></script><script>const tg=window.Telegram.WebApp;tg.expand();const list=["EURUSD","GBPUSD","USDJPY","USDCAD","EURJPY","GBPJPY","EURCAD","EURGBP"];let cur="EURUSD",sec=300,iv=null;const pDiv=document.getElementById("pairs");list.forEach(p=>{const b=document.createElement("button");b.innerText=p;if(p===cur)b.className="active";b.onclick=()=>{document.querySelectorAll("#pairs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");cur=p;document.getElementById("curPair").innerText=p+" · M5";loadChart(p)};pDiv.appendChild(b)});function loadChart(sym){document.getElementById("chart").innerHTML="";new TradingView.widget({autosize:true,symbol:"FX:"+sym,interval:"5",timezone:"Asia/Yekaterinburg",theme:"dark",style:"1",locale:"ru",container_id:"chart",studies:["RSI@tv-basicstudies","MAExp@tv-basicstudies"]})}function updT(){let m=String(Math.floor(sec/60)).padStart(2,"0"),s=String(sec%60).padStart(2,"0");document.getElementById("t").innerText=m+":"+s}function startT(){clearInterval(iv);sec=300;updT();iv=setInterval(()=>{if(sec>0){sec--;updT()}else{clearInterval(iv);tg.showAlert("5 минут вышли! Отметьте WIN или LOSS в чате.")}},1000)}function resetT(){clearInterval(iv);sec=300;updT()}loadChart(cur);</script></body></html>
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BinariUm Terminal</title>
+<script src="https://telegram.org"></script>
+<style>
+body{margin:0;background:#0b1120;color:#f8fafc;font-family:sans-serif;display:flex;flex-direction:column;height:100vh}
+.card{background:linear-gradient(180deg,#1e3a8a 0%,#0f172a 100%);padding:10px 12px;border-bottom:1px solid #1e293b}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-top:6px}
+.box{background:rgba(15,23,42,0.7);padding:5px;border-radius:6px}
+.val{font-size:15px;font-weight:bold}
+.lbl{font-size:9px;color:#94a3b8}
+.sig-box{background:#1e293b;margin:8px;padding:10px;border-radius:10px;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn-sig{background:#2563eb;color:#fff;border:none;padding:10px 14px;border-radius:8px;font-weight:bold;cursor:pointer;white-space:nowrap}
+.btn-sig:disabled{background:#475569}
+.top{display:flex;gap:6px;padding:0 8px 8px;overflow-x:auto}
+button.pair{background:#1e293b;color:#fff;border:1px solid #334155;padding:6px 10px;border-radius:6px;font-weight:bold;cursor:pointer;white-space:nowrap}
+button.pair.active{background:#2563eb;border-color:#60a5fa}
+#chart{flex:1;min-height:240px}
+.panel{padding:10px;background:#0f172a;border-top:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.timer{font-size:20px;font-weight:bold;color:#38bdf8}
+.btn-up{background:#16a34a;color:#fff;border:none;flex:1;padding:12px;border-radius:6px;font-weight:bold;cursor:pointer}
+.btn-rst{background:#334155;color:#fff;border:none;padding:12px;border-radius:6px;font-weight:bold;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="card">
+  <div style="display:flex;justify-content:space-between;font-size:11px;color:#93c5fd"><b>BINARIUM TERMINAL</b><span id="curPair">EURUSD · M5</span></div>
+  <div class="grid">
+    <div class="box"><div class="val" id="tr">0</div><div class="lbl">TRADES</div></div>
+    <div class="box"><div class="val" style="color:#4ade80" id="wn">0</div><div class="lbl">WINS</div></div>
+    <div class="box"><div class="val" style="color:#f87171" id="ls">0</div><div class="lbl">LOSSES</div></div>
+    <div class="box"><div class="val" style="color:#facc15" id="wr">0%</div><div class="lbl">WIN RATE</div></div>
+  </div>
+</div>
+<div class="sig-box">
+  <div style="flex:1">
+    <div id="sigTitle" style="font-weight:bold;font-size:14px;color:#38bdf8">ГОТОВ К ПОИСКУ</div>
+    <div id="sigSub" style="font-size:11px;color:#94a3b8;margin-top:2px">Нажмите кнопку справа для анализа</div>
+  </div>
+  <button id="scanBtn" class="btn-sig" onclick="findSignal()">⚡ СИГНАЛ</button>
+</div>
+<div class="top" id="pairs"></div>
+<div id="chart"></div>
+<div class="panel">
+  <div><div style="font-size:10px;color:#94a3b8">EXPIRATION</div><div class="timer" id="t">05:00</div></div>
+  <button class="btn-up" onclick="startT()">START 5:00</button>
+  <button class="btn-rst" onclick="resetT()">RESET</button>
+</div>
+<script src="https://tradingview.com"></script>
+<script>
+const tg = window.Telegram.WebApp; tg.expand();
+const API_KEY = "0da83d33bc5c43dcb2d7b8d98e0f4d5c";
+const map = {"EURUSD":"EUR/USD","GBPUSD":"GBP/USD","USDJPY":"USD/JPY","USDCAD":"USD/CAD","EURJPY":"EUR/JPY","GBPJPY":"GBP/JPY","EURCAD":"EUR/CAD","EURGBP":"EUR/GBP"};
+const list = Object.keys(map);
+let cur = "EURUSD", lastSig = null, sec = 300, iv = null;
+const pDiv = document.getElementById("pairs");
+
+function renderTabs(){
+  pDiv.innerHTML = "";
+  list.forEach(p => {
+    const b = document.createElement("button");
+    b.className = "pair" + (p === cur ? " active" : "");
+    b.innerText = p;
+    b.onclick = () => selectPair(p);
+    pDiv.appendChild(b);
+  });
+}
+function selectPair(p){
+  cur = p;
+  document.getElementById("curPair").innerText = p + " · M5";
+  renderTabs();
+  loadChart(p);
+}
+function loadChart(sym){
+  document.getElementById("chart").innerHTML = "";
+  new TradingView.widget({autosize:true,symbol:"FX:"+sym,interval:"5",timezone:"Asia/Yekaterinburg",theme:"dark",style:"1",locale:"ru",container_id:"chart",studies:["RSI@tv-basicstudies","MAExp@tv-basicstudies"]});
+}
+function calcEMA(arr, p){
+  let k = 2/(p+1), ema = arr[0];
+  for(let i=1; i<arr.length; i++) ema = arr[i]*k + ema*(1-k);
+  return ema;
+}
+function calcRSI(arr, p=7){
+  if(arr.length <= p) return 50;
+  let gains = 0, losses = 0;
+  for(let i=arr.length-p; i<arr.length; i++){
+    let d = arr[i] - arr[i-1];
+    if(d > 0) gains += d; else losses -= d;
+  }
+  if(losses === 0) return 100;
+  let rs = (gains/p)/(losses/p);
+  return 100 - (100/(1+rs));
+}
+async function findSignal(){
+  const btn = document.getElementById("scanBtn"), st = document.getElementById("sigTitle"), sb = document.getElementById("sigSub");
+  btn.disabled = true; st.style.color = "#facc15";
+  let order = list.filter(x => x !== lastSig);
+  if(lastSig) order.push(lastSig);
+  let best = null;
+  for(let p of order){
+    st.innerText = "СКАНИРУЮ " + p + "...";
+    sb.innerText = "Проверка EMA50, RSI7 и импульса";
+    try{
+      let r = await fetch(`https://twelvedata.com{map[p]}&interval=5min&outputsize=65&apikey=${API_KEY}`);
+      let d = await r.json();
+      if(d.values && d.values.length > 55){
+        let c = d.values.map(v => parseFloat(v.close)).reverse();
+        let curP = c[c.length-1], prevP = c[c.length-2], ema = calcEMA(c, 50), rsi = calcRSI(c, 7);
+        let trend = curP > ema ? "UP" : "DN", step = p.includes("JPY") ? 0.01 : 0.0001, pts = Math.abs(curP - prevP)/step;
+        let dir = null, rsn = "";
+        if(rsi > 0 && rsi < 45 && trend === "UP" && curP > prevP){ dir = "ВЫШЕ"; rsn = `Откат по тренду (RSI ${rsi.toFixed(1)})`; }
+        else if(rsi > 55 && rsi < 100 && trend === "DN" && curP < prevP){ dir = "НИЖЕ"; rsn = `Откат по тренду (RSI ${rsi.toFixed(1)})`; }
+        else if(pts >= 6 && trend === "UP" && curP > prevP){ dir = "ВЫШЕ"; rsn = `Импульс +${pts.toFixed(1)} pts`; }
+        else if(pts >= 6 && trend === "DN" && curP < prevP){ dir = "НИЖЕ"; rsn = `Импульс -${pts.toFixed(1)} pts`; }
+        if(dir){
+          lastSig = p;
+          st.style.color = dir === "ВЫШЕ" ? "#4ade80" : "#f87171";
+          st.innerText = `${p} · ${dir}`;
+          sb.innerText = `${rsn} · Экспирация 5 мин`;
+          selectPair(p);
+          btn.disabled = false;
+          return;
+        }
+        if(!best || Math.abs(rsi - 50) > Math.abs(best.rsi - 50)) best = {p, rsi, trend};
+      }
+    }catch(e){}
+    await new Promise(res => setTimeout(res, 400));
+  }
+  st.style.color = "#94a3b8";
+  st.innerText = "НЕТ ЧЁТКИХ СИГНАЛОВ";
+  sb.innerText = best ? `Выходные или флэт. Ближе всех: ${best.p} (RSI ${best.rsi.toFixed(1)})` : "Нет связи с котировками";
+  btn.disabled = false;
+}
+function updT(){
+  let m = String(Math.floor(sec/60)).padStart(2,"0"), s = String(sec%60).padStart(2,"0");
+  document.getElementById("t").innerText = m + ":" + s;
+}
+function startT(){
+  clearInterval(iv); sec = 300; updT();
+  iv = setInterval(() => {
+    if(sec > 0){ sec--; updT(); }
+    else { clearInterval(iv); tg.showAlert("5 минут вышли! Отметьте WIN или LOSS в чате."); }
+  }, 1000);
+}
+function resetT(){ clearInterval(iv); sec = 300; updT(); }
+renderTabs(); loadChart(cur);
+</script>
+</body>
+</html>

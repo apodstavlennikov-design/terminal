@@ -12,13 +12,14 @@ body{margin:0;background:#0b1120;color:#f8fafc;font-family:sans-serif;display:fl
 .box{background:rgba(15,23,42,0.7);padding:5px;border-radius:6px}
 .val{font-size:15px;font-weight:bold}
 .lbl{font-size:9px;color:#94a3b8}
-.sig-box{background:#1e293b;margin:8px;padding:10px;border-radius:10px;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.btn-sig{background:#2563eb;color:#fff;border:none;padding:10px 14px;border-radius:8px;font-weight:bold;cursor:pointer;white-space:nowrap}
+.sig-box{background:#1e293b;margin:8px;padding:12px;border-radius:10px;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn-sig{background:#2563eb;color:#fff;border:none;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer;white-space:nowrap;font-size:13px}
 .btn-sig:disabled{background:#475569}
 .top{display:flex;gap:6px;padding:0 8px 8px;overflow-x:auto}
-button.pair{background:#1e293b;color:#fff;border:1px solid #334155;padding:6px 10px;border-radius:6px;font-weight:bold;cursor:pointer;white-space:nowrap}
+button.pair{background:#1e293b;color:#fff;border:1px solid #334155;padding:7px 11px;border-radius:6px;font-weight:bold;cursor:pointer;white-space:nowrap}
 button.pair.active{background:#2563eb;border-color:#60a5fa}
-#chart{flex:1;min-height:240px}
+.chart-wrap{flex:1;margin:0 8px 8px;background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:10px;display:flex;flex-direction:column;justify-content:space-between}
+canvas{width:100%;height:100%}
 .panel{padding:10px;background:#0f172a;border-top:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .timer{font-size:20px;font-weight:bold;color:#38bdf8}
 .btn-up{background:#16a34a;color:#fff;border:none;flex:1;padding:12px;border-radius:6px;font-weight:bold;cursor:pointer}
@@ -43,15 +44,20 @@ button.pair.active{background:#2563eb;border-color:#60a5fa}
   <button id="scanBtn" class="btn-sig" onclick="findSignal()">⚡ СИГНАЛ</button>
 </div>
 <div class="top" id="pairs"></div>
-<div id="chart"></div>
+<div class="chart-wrap">
+  <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-bottom:4px">
+    <span id="infoLine">График цены (M5) + EMA50</span>
+    <span id="priceLine" style="color:#fff;font-weight:bold">—</span>
+  </div>
+  <canvas id="cv"></canvas>
+</div>
 <div class="panel">
   <div><div style="font-size:10px;color:#94a3b8">EXPIRATION</div><div class="timer" id="t">05:00</div></div>
   <button class="btn-up" onclick="startT()">START 5:00</button>
   <button class="btn-rst" onclick="resetT()">RESET</button>
 </div>
-<script src="https://tradingview.com"></script>
 <script>
-const tg = window.Telegram.WebApp; tg.expand();
+try { window.Telegram.WebApp.expand(); } catch(e) {}
 const API_KEY = "0da83d33bc5c43dcb2d7b8d98e0f4d5c";
 const map = {"EURUSD":"EUR/USD","GBPUSD":"GBP/USD","USDJPY":"USD/JPY","USDCAD":"USD/CAD","EURJPY":"EUR/JPY","GBPJPY":"GBP/JPY","EURCAD":"EUR/CAD","EURGBP":"EUR/GBP"};
 const list = Object.keys(map);
@@ -64,22 +70,54 @@ function renderTabs(){
     const b = document.createElement("button");
     b.className = "pair" + (p === cur ? " active" : "");
     b.innerText = p;
-    b.onclick = () => selectPair(p);
+    b.onclick = () => selectPair(p, true);
     pDiv.appendChild(b);
   });
 }
-function selectPair(p){
+function drawChart(closes, emaVal){
+  const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  cv.width = cv.offsetWidth * 2; cv.height = cv.offsetHeight * 2;
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if(!closes || closes.length < 2) return;
+  const data = closes.slice(-30);
+  const min = Math.min(...data, emaVal), max = Math.max(...data, emaVal);
+  const range = (max - min) || 0.0001;
+  const getY = v => cv.height - 20 - ((v - min) / range) * (cv.height - 40);
+  const stepX = (cv.width - 20) / (data.length - 1);
+
+  ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
+  ctx.beginPath(); ctx.moveTo(10, getY(emaVal)); ctx.lineTo(cv.width - 10, getY(emaVal)); ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4;
+  ctx.beginPath();
+  data.forEach((v, i) => {
+    const x = 10 + i * stepX, y = getY(v);
+    if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+async function selectPair(p, fetchNow=false){
   cur = p;
   document.getElementById("curPair").innerText = p + " · M5";
   renderTabs();
-  loadChart(p);
-}
-function loadChart(sym){
-  document.getElementById("chart").innerHTML = "";
-  new TradingView.widget({autosize:true,symbol:"FX:"+sym,interval:"5",timezone:"Asia/Yekaterinburg",theme:"dark",style:"1",locale:"ru",container_id:"chart",studies:["RSI@tv-basicstudies","MAExp@tv-basicstudies"]});
+  if(fetchNow){
+    document.getElementById("priceLine").innerText = "Загрузка...";
+    try{
+      let r = await fetch(`https://twelvedata.com{map[p]}&interval=5min&outputsize=65&apikey=${API_KEY}`);
+      let d = await r.json();
+      if(d.values){
+        let c = d.values.map(v => parseFloat(v.close)).reverse();
+        let ema = calcEMA(c, 50), rsi = calcRSI(c, 7);
+        document.getElementById("priceLine").innerText = c[c.length-1];
+        document.getElementById("infoLine").innerText = `${p} · RSI(7): ${rsi.toFixed(1)} · EMA50: ${ema.toFixed(5)}`;
+        drawChart(c, ema);
+      }
+    }catch(e){ document.getElementById("priceLine").innerText = "Ошибка сети"; }
+  }
 }
 function calcEMA(arr, p){
-  let k = 2/(p+1), ema = arr[0];
+  let k = 2/(p+1), ema = arr;
   for(let i=1; i<arr.length; i++) ema = arr[i]*k + ema*(1-k);
   return ema;
 }
@@ -120,18 +158,29 @@ async function findSignal(){
           st.style.color = dir === "ВЫШЕ" ? "#4ade80" : "#f87171";
           st.innerText = `${p} · ${dir}`;
           sb.innerText = `${rsn} · Экспирация 5 мин`;
-          selectPair(p);
+          selectPair(p, false);
+          document.getElementById("priceLine").innerText = curP;
+          document.getElementById("infoLine").innerText = `${p} · RSI(7): ${rsi.toFixed(1)} · EMA50: ${ema.toFixed(5)}`;
+          drawChart(c, ema);
           btn.disabled = false;
           return;
         }
-        if(!best || Math.abs(rsi - 50) > Math.abs(best.rsi - 50)) best = {p, rsi, trend};
+        if(!best || Math.abs(rsi - 50) > Math.abs(best.rsi - 50)) best = {p, rsi, c, ema};
       }
     }catch(e){}
-    await new Promise(res => setTimeout(res, 400));
+    await new Promise(res => setTimeout(res, 250));
   }
   st.style.color = "#94a3b8";
   st.innerText = "НЕТ ЧЁТКИХ СИГНАЛОВ";
-  sb.innerText = best ? `Выходные или флэт. Ближе всех: ${best.p} (RSI ${best.rsi.toFixed(1)})` : "Нет связи с котировками";
+  if(best){
+    sb.innerText = `Выходные/флэт. Ближе: ${best.p} (RSI ${best.rsi.toFixed(1)})`;
+    selectPair(best.p, false);
+    document.getElementById("priceLine").innerText = best.c[best.c.length-1];
+    document.getElementById("infoLine").innerText = `${best.p} · RSI(7): ${best.rsi.toFixed(1)}`;
+    drawChart(best.c, best.ema);
+  } else {
+    sb.innerText = "Проверьте API-ключ в index.html";
+  }
   btn.disabled = false;
 }
 function updT(){
@@ -142,11 +191,11 @@ function startT(){
   clearInterval(iv); sec = 300; updT();
   iv = setInterval(() => {
     if(sec > 0){ sec--; updT(); }
-    else { clearInterval(iv); tg.showAlert("5 минут вышли! Отметьте WIN или LOSS в чате."); }
+    else { clearInterval(iv); alert("5 минут вышли! Отметьте WIN или LOSS в чате."); }
   }, 1000);
 }
 function resetT(){ clearInterval(iv); sec = 300; updT(); }
-renderTabs(); loadChart(cur);
+selectPair(cur, true);
 </script>
 </body>
 </html>
